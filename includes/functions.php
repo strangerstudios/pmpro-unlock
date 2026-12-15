@@ -247,7 +247,8 @@ function pmpro_unlock_check_save_wallet( $user_id = null, $code = null ) {
             // Only store a well-formed wallet address. An empty value here means the code
             // could not be exchanged, not that the user is unlinking their wallet.
             if ( pmpro_unlock_is_valid_wallet( $wallet ) ) {
-                // A wallet can only be linked to one account at a time. This user just proved that they control it, so unlink it from any other account.
+                // A wallet can only be linked to one account at a time. The current user (the member, or an admin connecting it for them)
+                // just proved that they control it, so unlink it from any other account.
                 delete_metadata( 'user', 0, 'pmproup_wallet', $wallet, true );
                 update_user_meta( $user_id, 'pmproup_wallet', $wallet );
             } else {
