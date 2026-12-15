@@ -420,11 +420,8 @@ function pmpro_unlock_has_lock_access( $network, $lock, $wallet ) {
 		return apply_filters( 'pmpro_unlock_has_lock_access', false, $network, $lock, $wallet );
 	}
 
-	// Last 8 digits of the lock and wallet for the transient, for reference.
-	$ref_lock = substr( $lock, -8 );
-	$ref_wallet = substr( $wallet, -8 );
-
-	$pmpro_unlock_transient_name = 'pmproup_has_lock_' . $ref_lock . '_' . $ref_wallet;
+	// Use the full addresses so that a similar address can't share another wallet's cached result.
+	$pmpro_unlock_transient_name = 'pmproup_has_lock_' . $lock . '_' . $wallet;
 	$transient_expiration = apply_filters( 'pmpro_unlock_has_lock_access_transient_expiration', 30 * MINUTE_IN_SECONDS ); // 30 minutes.
 
 	// Check if the transient is available, if not try to get lock access and cache the results.
@@ -547,11 +544,8 @@ function pmpro_unlock_should_have_access( $user_id, $levels ) {
  * @param string $wallet The user's wallet address.
  */
 function pmpro_unlock_clear_transients( $lock, $wallet ) {
-	// Last 8 digits of the lock and wallet for the transient, for reference.
-	$ref_lock = substr( $lock, -8 );
-	$ref_wallet = substr( $wallet, -8 );
-
-	$pmpro_unlock_transient_name = 'pmproup_has_lock_' . $ref_lock . '_' . $ref_wallet;
+	// Use the full addresses so that a similar address can't share another wallet's cached result.
+	$pmpro_unlock_transient_name = 'pmproup_has_lock_' . $lock . '_' . $wallet;
 
 	delete_transient( $pmpro_unlock_transient_name );
 }
