@@ -344,11 +344,21 @@ function pmpro_unlock_get_auth_code() {
  * @return bool True if the state nonce in the request is valid.
  */
 function pmpro_unlock_verify_state() {
+	static $verified = false;
+
 	if ( empty( $_REQUEST['state'] ) ) {
 		return false;
 	}
 
-	return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['state'] ) ), 'pmproup_state' ); // phpcs:ignore PluginCheck.Security.VerifyNonce.UnsafeVerifyNonceStatement -- The result is returned; pmpro_unlock_get_auth_code() bails when it is false.
+	// Nonces are tied to the current user. Checkout logs new users in partway through the request, so once the state
+	// has been verified, it needs to stay verified for the rest of the request.
+	if ( $verified ) {
+		return true;
+	}
+
+	$verified = (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['state'] ) ), 'pmproup_state' ); // phpcs:ignore PluginCheck.Security.VerifyNonce.UnsafeVerifyNonceStatement -- The result is returned; pmpro_unlock_get_auth_code() bails when it is false.
+
+	return $verified;
 }
 
 /**
