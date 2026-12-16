@@ -31,7 +31,7 @@ function pmpro_unlock_get_redirect_uri() {
  *
  * Nonces are the same for every logged-out visitor, so this is what ties the `state` value to one browser.
  *
- * @since TBD
+ * @since 1.3.2
  */
 function pmpro_unlock_set_state_cookie() {
 	if ( is_user_logged_in() || ! empty( $_COOKIE['pmproup_state'] ) || headers_sent() ) {
@@ -47,7 +47,7 @@ add_action( 'pmpro_checkout_preheader_before_get_level_at_checkout', 'pmpro_unlo
 /**
  * Get the nonce action for the `state` value. Includes the visitor's cookie when they are logged out.
  *
- * @since TBD
+ * @since 1.3.2
  *
  * @return string The nonce action.
  */

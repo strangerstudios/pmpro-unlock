@@ -2,9 +2,9 @@
 Contributors: strangerstudios, paidmembershipspro
 Tags: nft, pmpro-unlock, crypto, nft-membership
 Requires at least: 5.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later.
 
 Connect PMPro with Unlock Protocol. Let users that own an NFT claim access to your WordPress membership site by connecting their crypto wallet for single sign-on.
@@ -66,6 +66,12 @@ Your membership level settings now include additional options for linking an NFT
 3. Membership level settings to link an NFT to a membership level
 
 == Changelog ==
+= 1.3.2 - 2026-12-16 =
+* SECURITY: Improved verification when connecting or logging in with a crypto wallet. #25 (@dparker1005)
+* SECURITY: The cached NFT check now uses the full lock and wallet addresses. #24 (@dparker1005)
+* ENHANCEMENT: A wallet can now only be linked to one account at a time. #25 (@dparker1005)
+* BUG FIX: Fixed an issue where the wallet was not linked when a new user claimed a membership with an NFT. #25 (@dparker1005)
+
 = 1.3.1 - 2026-09-29 =
 * SECURITY: Improved sanitization and escaping throughout the plugin to resolve Plugin Check security findings. #23 (@dparker1005)
 
