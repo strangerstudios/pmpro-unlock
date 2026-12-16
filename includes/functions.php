@@ -26,13 +26,46 @@ function pmpro_unlock_get_redirect_uri() {
 	return apply_filters( 'unlock_protocol_get_redirect_uri', wp_login_url() );
 }
 
+/**
+ * Give logged-out visitors a random cookie before a connect button is shown to them.
+ *
+ * Nonces are the same for every logged-out visitor, so this is what ties the `state` value to one browser.
+ *
+ * @since TBD
+ */
+function pmpro_unlock_set_state_cookie() {
+	if ( is_user_logged_in() || ! empty( $_COOKIE['pmproup_state'] ) || headers_sent() ) {
+		return;
+	}
+
+	$_COOKIE['pmproup_state'] = wp_generate_password( 32, false );
+	setcookie( 'pmproup_state', $_COOKIE['pmproup_state'], 0, '/', COOKIE_DOMAIN, is_ssl(), true );
+}
+add_action( 'login_init', 'pmpro_unlock_set_state_cookie' );
+add_action( 'pmpro_checkout_preheader_before_get_level_at_checkout', 'pmpro_unlock_set_state_cookie' );
+
+/**
+ * Get the nonce action for the `state` value. Includes the visitor's cookie when they are logged out.
+ *
+ * @since TBD
+ *
+ * @return string The nonce action.
+ */
+function pmpro_unlock_get_state_action() {
+	if ( is_user_logged_in() || empty( $_COOKIE['pmproup_state'] ) ) {
+		return 'pmproup_state';
+	}
+
+	return 'pmproup_state_' . sanitize_text_field( wp_unslash( $_COOKIE['pmproup_state'] ) );
+}
+
 // Generate the Login URL we need.
 function pmpro_unlock_get_login_url( $redirect_uri = null ) {
 	$login_url = add_query_arg(
 		array(
 			'client_id'    => pmpro_unlock_get_client_id(),
 			'redirect_uri' => $redirect_uri ? $redirect_uri : pmpro_unlock_get_redirect_uri(),
-			'state'  => wp_create_nonce( 'pmproup_state' ),
+			'state'  => wp_create_nonce( pmpro_unlock_get_state_action() ),
 		),
 		PMPRO_UNLOCK_CHECKOUT
 	);
@@ -247,6 +280,9 @@ function pmpro_unlock_check_save_wallet( $user_id = null, $code = null ) {
             // Only store a well-formed wallet address. An empty value here means the code
             // could not be exchanged, not that the user is unlinking their wallet.
             if ( pmpro_unlock_is_valid_wallet( $wallet ) ) {
+                // A wallet can only be linked to one account at a time. The current user (the member, or an admin connecting it for them)
+                // just proved that they control it, so unlink it from any other account.
+                delete_metadata( 'user', 0, 'pmproup_wallet', $wallet, true );
                 update_user_meta( $user_id, 'pmproup_wallet', $wallet );
             } else {
                 $wallet = false;
@@ -342,11 +378,26 @@ function pmpro_unlock_get_auth_code() {
  * @return bool True if the state nonce in the request is valid.
  */
 function pmpro_unlock_verify_state() {
+	static $verified = false;
+
 	if ( empty( $_REQUEST['state'] ) ) {
 		return false;
 	}
 
-	return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['state'] ) ), 'pmproup_state' ); // phpcs:ignore PluginCheck.Security.VerifyNonce.UnsafeVerifyNonceStatement -- The result is returned; pmpro_unlock_get_auth_code() bails when it is false.
+	// Nonces are tied to the current user. Checkout logs new users in partway through the request, so once the state
+	// has been verified, it needs to stay verified for the rest of the request.
+	if ( $verified ) {
+		return true;
+	}
+
+	// Without the cookie, a logged-out visitor's state is the same as everyone else's, so it proves nothing.
+	if ( ! is_user_logged_in() && empty( $_COOKIE['pmproup_state'] ) ) {
+		return false;
+	}
+
+	$verified = (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['state'] ) ), pmpro_unlock_get_state_action() ); // phpcs:ignore PluginCheck.Security.VerifyNonce.UnsafeVerifyNonceStatement -- The result is returned; pmpro_unlock_get_auth_code() bails when it is false.
+
+	return $verified;
 }
 
 /**
