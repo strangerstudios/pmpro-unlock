@@ -46,6 +46,11 @@ add_action( 'pmpro_checkout_after_pricing_fields', 'pmpro_unlock_add_wallet_to_c
  *
  */
 function pmpro_unlock_save_wallet_after_level_change( $level_id, $user_id, $cancel_level ) {
+    // The auth code belongs to the current user. Their checkout can also change levels for other users, such as sponsored members.
+    if ( get_current_user_id() !== (int) $user_id ) {
+        return;
+    }
+
     // Try to save user's wallet after they're given a level.
     pmpro_unlock_check_save_wallet( $user_id );
     pmpro_unset_session_var( 'pmproup_code' ); // Remove any session VAR that may be there.
