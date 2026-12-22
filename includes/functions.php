@@ -547,6 +547,14 @@ function pmpro_unlock_should_have_access( $user_id, $levels ) {
 		}
 	}
 
+	// Levels can be checked by name, so convert names to level IDs.
+	if ( is_string( $levels ) && ! is_numeric( $levels ) ) {
+		$level_obj = pmpro_getLevel( $levels );
+		if ( ! empty( $level_obj ) ) {
+			$levels = $level_obj->id;
+		}
+	}
+
 	// If the level ID is not positive, then we are checking if a user does not have a level.
 	// We should always return true here.
 	if ( (int) $levels <= 0 ) {
